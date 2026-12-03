@@ -38,6 +38,7 @@ export interface InitOptions {
   yes?: boolean;
   mergeExisting?: boolean;
   hooks?: boolean;
+  skills?: boolean;
   cliCommand?: string;
 }
 
@@ -225,7 +226,9 @@ export async function initCommand(
     }
     agentPlan = await planFiles(
       root,
-      collectSpecs(agents, agentInput.input, opts.hooks === true).map((s) => s.spec),
+      collectSpecs(agents, agentInput.input, opts.hooks === true, opts.skills === true).map(
+        (s) => s.spec,
+      ),
       { mergeExisting: opts.mergeExisting === true },
     );
   }
