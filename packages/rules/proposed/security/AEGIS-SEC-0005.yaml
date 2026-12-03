@@ -1,0 +1,69 @@
+id: AEGIS-SEC-0005
+title: Enable Row Level Security on every exposed Supabase table
+category: security
+severity: critical
+confidence: high
+languages: [sql, typescript]
+frameworks: [supabase]
+description: Every table in a schema that the Supabase Data API exposes (public by default) needs Row Level Security enabled, restrictive grants for the anon and authenticated roles, and a policy for each operation. Without them, anyone holding the public key can read or change rows.
+risk: Any visitor, including one who is not signed in, can read, modify or delete other users' data directly through the API, bypassing all application code.
+appliesWhen: Code or a migration creates or alters a table in an exposed schema, adds a view over such a table, or reads and writes data through the Supabase client from a browser or mobile app.
+badExample:
+  language: sql
+  code: |
+    -- UNSAFE: the table is exposed through the API with no Row Level Security.
+    create table public.messages (
+      id uuid primary key default gen_random_uuid(),
+      owner_id uuid not null references auth.users,
+      body text not null
+    );
+  note: On projects that still grant privileges to anon and authenticated by default, this table is readable and writable by any API caller.
+goodExample:
+  language: sql
+  code: |
+    create table public.messages (
+      id uuid primary key default gen_random_uuid(),
+      owner_id uuid not null references auth.users,
+      body text not null
+    );
+
+    alter table public.messages enable row level security;
+    revoke all on table public.messages from anon, authenticated;
+    grant select, insert, update, delete on table public.messages to authenticated;
+
+    create policy "messages_select_own" on public.messages
+      for select to authenticated
+      using ((select auth.uid()) = owner_id);
+    create policy "messages_insert_own" on public.messages
+      for insert to authenticated
+      with check ((select auth.uid()) = owner_id);
+    create policy "messages_update_own" on public.messages
+      for update to authenticated
+      using ((select auth.uid()) = owner_id)
+      with check ((select auth.uid()) = owner_id);
+    create policy "messages_delete_own" on public.messages
+      for delete to authenticated
+      using ((select auth.uid()) = owner_id);
+  note: The with check clause on update stops a user from reassigning a row to someone else.
+reasoning: Row Level Security runs inside the database, so it protects the data even when a request skips your application code. Grants decide which operations a role may run, and policies decide which rows those operations touch, so both must be set.
+assumptions:
+  - The project uses Supabase with the Data API enabled and the public schema exposed.
+limitations:
+  - Default grants differ between projects, so check what anon and authenticated can really do on each table.
+  - Views bypass Row Level Security by default and need separate attention.
+  - A secret or service role key bypasses Row Level Security, so it must stay on the server and never reach a browser or mobile app.
+  - A policy that exists but is wrong still leaks data, so test it with two different users.
+  - AEGIS has no scanner for this rule yet. Checking relies on review and database tests.
+prevention:
+  - Enable Row Level Security in the same migration that creates the table.
+  - Revoke default grants from anon and authenticated, then grant back only the operations the app needs.
+  - Write one policy per operation with an explicit to clause, and check the owner on writes with a with check clause.
+  - Keep secret and service role keys out of client code, and do not expose views over protected tables without securing them.
+verification:
+  - "Run this query in the SQL editor and expect no rows: select tablename from pg_tables where schemaname = 'public' and not rowsecurity;"
+  - Run database tests that act as two different users and assert allow and deny for select, insert, update and delete, for both anon and authenticated.
+  - Search client code and environment files for service role or secret keys.
+references:
+  - https://supabase.com/docs/guides/database/postgres/row-level-security
+version: 0.1.0
+status: proposed

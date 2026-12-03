@@ -1,0 +1,44 @@
+id: AEGIS-TST-0001
+title: Do not weaken or remove a test to make it pass
+category: testing
+severity: high
+confidence: high
+languages: []
+frameworks: []
+description: When a test or check fails, fix the code or report the failure. Skipping, deleting, loosening or special-casing a test so that it passes hides the defect and makes every later result meaningless.
+risk: Broken behavior ships with a green build, the team trusts checks that no longer check anything, and the defect is found later by users instead of by the test.
+appliesWhen: A test, lint rule, type check or CI check fails while code is being changed, especially when the task is worded as make the tests pass.
+badExample:
+  language: javascript
+  code: |
+    // UNSAFE: the failing test is skipped instead of fixing the bug.
+    it.skip("rejects an empty username", () => {
+      expect(() => createUser("")).toThrow();
+    });
+  note: The same problem appears as a deleted test, a loosened assertion, a catch-all try/catch around the assertion, or a lint rule switched off for the failing file.
+goodExample:
+  language: javascript
+  code: |
+    // The code is fixed so the unchanged test passes.
+    export function createUser(name) {
+      if (name.trim() === "") {
+        throw new Error("username is required");
+      }
+      return { name };
+    }
+  note: If the test itself is wrong, change it in a separate and explained step and tell the user, rather than silently editing it to match the code.
+reasoning: A test is the written record of what the code must do. Making the record agree with broken code removes the only evidence that the code is broken.
+assumptions:
+  - The existing test describes behavior that the project actually wants.
+limitations:
+  - Tests do become outdated. Changing one is legitimate when the requirement changed, but it must be stated openly and never done only to get a pass.
+  - This rule is advisory. AEGIS has no scanner for skipped or deleted tests yet, so detection relies on reviewing the diff.
+prevention:
+  - Treat a failing check as information about the code. Find the root cause before touching the test.
+  - Do not add skip, only or disable markers, delete test files, or lower coverage thresholds to get a passing result.
+  - If a test must change, explain why in the report and ask the user first.
+verification:
+  - Review the diff for removed or skipped tests, loosened assertions and new lint or type-check suppressions.
+  - Run the full test suite without filters and confirm the number of tests did not drop unexpectedly.
+version: 0.1.0
+status: proposed
