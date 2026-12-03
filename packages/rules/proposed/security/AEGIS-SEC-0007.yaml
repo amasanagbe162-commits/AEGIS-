@@ -1,0 +1,59 @@
+id: AEGIS-SEC-0007
+title: Do not let external input choose a file path
+category: security
+severity: high
+confidence: high
+languages: [javascript, typescript]
+frameworks: [node.js]
+description: When a file name or path comes from outside the program, resolve it against a fixed base folder and confirm the result is still inside that folder before opening it.
+risk: An attacker can read or overwrite files outside the intended folder, such as configuration, credentials or source code, by using dot-dot sequences or an absolute path.
+appliesWhen: Code reads, writes, deletes or serves a file whose name or path is influenced by a request, an upload, an archive entry or other external input.
+badExample:
+  language: javascript
+  code: |
+    import { readFile } from "node:fs/promises";
+    import path from "node:path";
+
+    const UPLOAD_DIR = "/srv/app/uploads";
+
+    // UNSAFE: a name such as ../../etc/passwd, or an absolute path, escapes the folder.
+    export function readUpload(name) {
+      return readFile(path.join(UPLOAD_DIR, name), "utf8");
+    }
+goodExample:
+  language: javascript
+  code: |
+    import { readFile } from "node:fs/promises";
+    import path from "node:path";
+
+    const UPLOAD_DIR = path.resolve("/srv/app/uploads");
+
+    // The resolved path must stay inside the upload folder.
+    export function readUpload(name) {
+      const target = path.resolve(UPLOAD_DIR, name);
+      const relative = path.relative(UPLOAD_DIR, target);
+      if (relative === "" || relative === ".." || relative.startsWith(".." + path.sep)) {
+        throw new Error("invalid file name");
+      }
+      if (path.isAbsolute(relative)) throw new Error("invalid file name");
+      return readFile(target, "utf8");
+    }
+  note: Decode the input once, before this check. Where possible accept only known names or ids instead of free-form paths.
+reasoning: Resolving the path first turns every dot-dot sequence and absolute path into its real location, so the comparison with the base folder is made on what the file system would actually open.
+assumptions:
+  - All files the code may open live under one known base folder.
+limitations:
+  - A symbolic link inside the base folder can still point outside it. Resolve real paths with fs.realpath on both sides when links are possible.
+  - Checking whether a string starts with dot-dot is not enough, because the same location can be written in many ways.
+  - AEGIS has no scanner for this rule yet. Checking relies on review and tests.
+prevention:
+  - Prefer ids or an allowlist of names over file names taken from users.
+  - Resolve the path against a fixed base folder and verify it stays inside before any file operation.
+  - Run the application with the least file-system access it needs.
+verification:
+  - Test with ../ sequences, an absolute path, and percent-encoded variants, and confirm every one is rejected.
+  - Search the change for fs calls and path.join calls that include request data.
+references:
+  - https://owasp.org/www-community/attacks/Path_Traversal
+version: 0.1.0
+status: proposed

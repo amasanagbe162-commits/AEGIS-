@@ -21,11 +21,12 @@ The CLI (`init`, `scan`, `check`, `rules`, `agents`, `learn`, `hook`, `doctor`) 
 | Monorepo, lint, typecheck, tests | Implemented |
 | CI workflow | Implemented |
 | `.aegis` format and parser | Implemented and tested |
-| Protection rule library | 6 rules, approved on an AI-assisted review; a human has not yet confirmed them. Each rule's examples are executed in tests |
+| Protection rule library | 6 approved rules, approved on an AI-assisted review; a human has not yet confirmed them. Each rule's examples are executed in tests. Five more drafts wait for review in `packages/rules/proposed` and are not bundled or sent to agents until approved |
 | Core engine and project detection | Implemented and tested |
 | CLI (`aegis init`, `scan`, `check`, `rules`, `doctor`) | Implemented and tested |
 | Scanner integrations | Implemented; verified against real Gitleaks, Semgrep, ESLint, tsc, npm audit and OSV-Scanner (OSV from a local advisory database; live service unreachable). See [accuracy](docs/scanner-accuracy.md) |
 | Agent integrations (Claude Code, Copilot, Codex, ChatGPT) | Implemented. Checked with the real Claude Code, Codex and Copilot CLIs (no login, so no live model session); ChatGPT is paste-in and untestable. See [docs/integrations.md](docs/integrations.md) |
+| Claude Code PreToolUse guard and opt-in workflow skills (`--hooks`, `--skills`) | Added after the checks above and covered by new unit tests; not yet run against a live Claude Code or Codex session |
 | Learning records (`aegis learn`) | Implemented and tested; see [docs/learning.md](docs/learning.md) |
 | Optional signed rule updates (`aegis rules update`) | Implemented and tested; no official signing key exists yet. See [docs/updates.md](docs/updates.md) |
 
@@ -40,13 +41,14 @@ AEGIS reduces risk. It cannot guarantee bug-free or vulnerability-free software.
 ```bash
 aegis init --agent claude-code codex
 aegis scan
-aegis agents sync --hooks
+aegis agents sync --hooks --skills
 aegis learn add ...
 ```
 
 - `aegis init` creates configuration, a master file and agent instruction files (previewed, never overwritten).
 - `aegis scan` runs real scanners; clean only if every planned check ran.
-- `aegis agents sync --hooks` optionally installs a Claude Code Stop hook that sends the agent back to fix blocking findings.
+- `aegis agents sync --hooks` optionally installs Claude Code hooks: a Stop check that sends the agent back to fix blocking findings, and a PreToolUse guard that blocks a short list of dangerous commands and edits.
+- `aegis agents sync --skills` optionally writes an on-demand engineering workflow skill for Claude Code and Codex.
 - `aegis learn add` records a mistake; verified by a real check and approved by a person.
 
 ## Try it

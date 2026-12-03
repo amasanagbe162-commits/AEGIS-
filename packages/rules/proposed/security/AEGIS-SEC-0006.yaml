@@ -1,0 +1,48 @@
+id: AEGIS-SEC-0006
+title: Do not build shell commands from external input
+category: security
+severity: critical
+confidence: high
+languages: [javascript, typescript]
+frameworks: [node.js]
+description: Do not build a shell command line from values that came from outside the program. Start the program directly with each argument passed separately, so that no shell interprets the input.
+risk: An attacker can add commands or options to what the program runs, which can read or destroy files, steal secrets or take over the server with the application's privileges.
+appliesWhen: Code starts another program or a shell with child_process (exec, execSync, or spawn with the shell option) and any part of the command text is influenced by a request, a file name, an environment value or other external input.
+badExample:
+  language: javascript
+  code: |
+    import { exec } from "node:child_process";
+
+    // UNSAFE: the name becomes part of a shell command line.
+    export function archive(name, done) {
+      exec(`tar -czf backup.tgz ${name}`, done);
+    }
+  note: A name such as notes.txt; rm -rf ~ would run the second command as well.
+goodExample:
+  language: javascript
+  code: |
+    import { execFile } from "node:child_process";
+
+    // The program and each argument are separate, and no shell is started.
+    export function archive(name, done) {
+      execFile("tar", ["-czf", "backup.tgz", "--", name], done);
+    }
+  note: The double dash stops the name from being read as an option. Also validate the name against an allowlist.
+reasoning: Without a shell there is no command parser to trick. An argument list keeps data separate from the command, and the double dash keeps a value from being treated as an option.
+assumptions:
+  - The program being started is fixed in the code and not chosen by the user.
+limitations:
+  - Passing arguments as a list prevents shell injection but not argument injection, because a program may still treat a value as an option. Validate the value and place it after a double dash when the program supports it.
+  - On Windows, batch files need a shell, so do not pass untrusted input to them.
+  - AEGIS has no scanner for this rule yet. Checking relies on review.
+prevention:
+  - Prefer a library function over starting a program at all.
+  - Use execFile or spawn with an argument list and without the shell option.
+  - Hard-code the program name and validate every argument against an allowlist.
+verification:
+  - Search the change for exec and execSync calls, and for spawn calls that enable the shell option.
+  - Test with a value that contains a semicolon, a space and a leading dash and confirm it is treated as plain data.
+references:
+  - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html
+version: 0.1.0
+status: proposed
