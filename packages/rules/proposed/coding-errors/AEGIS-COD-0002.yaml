@@ -1,0 +1,54 @@
+id: AEGIS-COD-0002
+title: Do not swallow errors with an empty catch block
+category: coding-errors
+severity: medium
+confidence: high
+languages: [javascript, typescript]
+frameworks: [node.js]
+description: An empty catch block, or one that only hides the failure, makes the program report success after an operation failed. Handle the error, report it to the caller, or rethrow it.
+risk: Failures become invisible, data is lost or left half written, users see success messages for work that did not happen, and debugging has no evidence to start from.
+appliesWhen: Code wraps an operation that can fail (network calls, file or database access, JSON parsing) in try/catch, or attaches a catch handler to a promise.
+badExample:
+  language: javascript
+  code: |
+    // UNSAFE: the failure is discarded and the caller is told it worked.
+    app.post("/welcome", async (req, res) => {
+      try {
+        await sendWelcomeEmail(req.body.email);
+      } catch (err) {}
+      res.status(200).json({ ok: true });
+    });
+goodExample:
+  language: javascript
+  code: |
+    // The failure is logged and reported to the caller.
+    app.post("/welcome", async (req, res) => {
+      try {
+        await sendWelcomeEmail(req.body.email);
+        res.status(200).json({ ok: true });
+      } catch (err) {
+        console.error("sendWelcomeEmail failed", err);
+        res.status(502).json({ error: "Could not send the email" });
+      }
+    });
+  note: Do not log sensitive request data when reporting errors.
+reasoning: Making the outcome part of the control flow means the response, the logs and the tests all reflect whether the work really happened.
+assumptions:
+  - The caller needs to know whether the operation succeeded.
+limitations:
+  - Ignoring an error on purpose is sometimes valid, for example best-effort cleanup. It still needs a comment that says why and usually a log line.
+  - The ESLint no-empty rule only reports blocks that are completely empty. A catch that only logs and then carries on as if nothing happened needs a human review.
+prevention:
+  - Handle the error where it happens, report it to the caller, or rethrow it.
+  - Enable the no-empty lint rule and review every catch block that has no meaningful body.
+  - Never answer with a success status from a code path that reached a catch.
+verification:
+  - Run a test that makes the dependency fail and confirm the caller sees an error.
+  - Run the linter with no-empty enabled.
+references:
+  - https://eslint.org/docs/latest/rules/no-empty
+scanner:
+  tool: eslint
+  ruleRef: no-empty
+version: 0.1.0
+status: proposed
