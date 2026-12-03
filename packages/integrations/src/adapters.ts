@@ -3,6 +3,7 @@ import {
   buildCompactInstructions,
   buildFullInstructions,
 } from "./content.js";
+import { workflowSkillSpec } from "./skills.js";
 import type { AgentAdapter, AgentId, FileSpec, InstructionInput } from "./types.js";
 
 /** Settings file that registers the AEGIS hooks (PreToolUse guard and Stop check) for Claude Code. */
@@ -47,6 +48,7 @@ const claudeCode: AgentAdapter = {
     "The rules file is advisory context. Claude can still ignore it.",
     "Two hooks enforce. The Stop hook can send Claude back to fix blocking findings, up to your attempt limit. The PreToolUse guard blocks a short list of dangerous actions (broad rm -rf, force-push, git reset --hard, --no-verify, publishing, destructive SQL, secret files, lockfile edits). The guard is a best-effort deny list, not a sandbox: the same effect can often be reached through other commands.",
     "The hooks are off unless you pass --hooks. The Stop hook runs your scanners at the end of every Claude turn, so it adds time. Incomplete checks (missing tools) never block it. If the guard cannot read its input it lets the call through.",
+    "With --skills, AEGIS also writes an on-demand skill (.claude/skills/aegis-workflow/SKILL.md) with a plan, change, verify and report workflow. Claude decides when to load it, so it is advisory.",
     "Hook behavior depends on your Claude Code version. The settings format follows Anthropic's documentation but has not been tested inside a live Claude Code session by the AEGIS tests.",
   ],
   files(input, options) {
@@ -68,6 +70,7 @@ const claudeCode: AgentAdapter = {
           "registers the AEGIS PreToolUse guard and Stop hook (created only if the file does not exist)",
       });
     }
+    if (options.skills) specs.push(workflowSkillSpec(".claude/skills", input));
     return specs;
   },
 };
@@ -107,10 +110,11 @@ const codex: AgentAdapter = {
     "Instructions are advisory. Codex can ignore them and nothing blocks it.",
     "Codex loads AGENTS.md files up to a combined size limit (32 KiB by default), so AEGIS writes a compact block. Run `aegis rules list` for the full rule text.",
     "If AGENTS.md already exists, AEGIS leaves it alone unless you pass --merge-existing. AEGIS never creates AGENTS.override.md, because that would replace your existing instructions.",
+    "With --skills, AEGIS also writes an on-demand skill (.agents/skills/aegis-workflow/SKILL.md). The location follows OpenAI's documentation but has not been tested in a live Codex session, and Codex decides when to load it.",
     "AEGIS configures no Codex hooks. Use `aegis check` in CI as the enforcement layer.",
   ],
-  files(input) {
-    return [
+  files(input, options) {
+    const specs: FileSpec[] = [
       {
         path: "AGENTS.md",
         mode: "block",
@@ -118,6 +122,8 @@ const codex: AgentAdapter = {
         purpose: "AEGIS block in AGENTS.md (text you wrote outside the block is never changed)",
       },
     ];
+    if (options.skills) specs.push(workflowSkillSpec(".agents/skills", input));
+    return specs;
   },
 };
 

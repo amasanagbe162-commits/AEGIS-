@@ -8,3 +8,4 @@ export * from "./adapters.js";
 export * from "./plan.js";
 export * from "./claude-hook.js";
 export * from "./pretool-guard.js";
+export * from "./skills.js";

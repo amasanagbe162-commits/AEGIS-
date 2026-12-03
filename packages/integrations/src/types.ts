@@ -4,7 +4,7 @@ export type AgentId = (typeof AGENTS)[number];
 
 /**
  * How strongly an integration can influence the agent.
- *  - hook:      a deterministic program runs and can block the agent (Claude Code Stop hook)
+ *  - hook:      a deterministic program runs and can block the agent (Claude Code hooks)
  *  - advisory:  the agent reads instructions and may ignore them
  *  - manual:    the person must copy the text into the product themselves
  */
@@ -50,6 +50,14 @@ export interface FileSpec {
   purpose: string;
 }
 
+/** Optional extras an adapter can add. Both are off unless the person asks for them. */
+export interface AdapterOptions {
+  /** Add hook configuration where the agent supports it. */
+  hooks: boolean;
+  /** Add an on-demand workflow skill where the agent supports skills. */
+  skills?: boolean;
+}
+
 export interface AgentAdapter {
   id: AgentId;
   label: string;
@@ -58,6 +66,6 @@ export interface AgentAdapter {
   enforcement: Enforcement;
   /** What this integration cannot do. Shown to the user, never hidden. */
   limitations: readonly string[];
-  /** Files for this agent. `hooks` adds hook configuration where the agent supports it. */
-  files(input: InstructionInput, options: { hooks: boolean }): FileSpec[];
+  /** Files for this agent. */
+  files(input: InstructionInput, options: AdapterOptions): FileSpec[];
 }
