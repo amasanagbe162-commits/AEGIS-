@@ -149,11 +149,12 @@ export function collectSpecs(
   agents: readonly AgentId[],
   input: InstructionInput,
   hooks: boolean,
+  skills = false,
 ): { agent: AgentId; spec: FileSpec }[] {
   const seen = new Set<string>();
   const out: { agent: AgentId; spec: FileSpec }[] = [];
   for (const id of agents) {
-    for (const spec of ADAPTERS[id].files(input, { hooks })) {
+    for (const spec of ADAPTERS[id].files(input, { hooks, skills })) {
       if (seen.has(spec.path)) continue;
       seen.add(spec.path);
       out.push({ agent: id, spec });
@@ -218,6 +219,7 @@ export interface SyncOptions {
   yes?: boolean;
   mergeExisting?: boolean;
   hooks?: boolean;
+  skills?: boolean;
   cliCommand?: string;
   level?: ProtectionLevel;
 }
@@ -269,7 +271,7 @@ export async function agentsSyncCommand(
   }
   for (const n of built.notes) rt.out(`Note: ${n}\n`);
 
-  const specs = collectSpecs(agents, built.input, opts.hooks === true);
+  const specs = collectSpecs(agents, built.input, opts.hooks === true, opts.skills === true);
   const plan = await planFiles(
     root,
     specs.map((s) => s.spec),
@@ -319,7 +321,7 @@ export function printAgentNextSteps(
   const keptHook = plan.find((f) => f.spec.path === ".claude/settings.json" && f.action === "keep");
   if (keptHook) {
     rt.out(
-      "\n.claude/settings.json already exists and AEGIS never edits it. To enable the Stop hook, merge this into it:\n" +
+      "\n.claude/settings.json already exists and AEGIS never edits it. To enable the AEGIS hooks, merge this into it:\n" +
         keptHook.spec.body,
     );
   }
@@ -340,7 +342,7 @@ export function printAgentNextSteps(
 export async function agentsVerifyCommand(
   rt: Runtime,
   pathArg: string | undefined,
-  opts: { agent?: AgentId[]; json?: boolean; cliCommand?: string },
+  opts: { agent?: AgentId[]; json?: boolean; cliCommand?: string; skills?: boolean },
 ): Promise<number> {
   const resolved = await resolveRoot(rt, pathArg);
   if (!resolved.ok) {
@@ -357,7 +359,7 @@ export async function agentsVerifyCommand(
     rt.err(`aegis: ${built.message}\n`);
     return 2;
   }
-  const specs = collectSpecs(agents, built.input, false);
+  const specs = collectSpecs(agents, built.input, false, opts.skills === true);
   const results = await verifyFiles(
     root,
     specs.map((s) => s.spec),
