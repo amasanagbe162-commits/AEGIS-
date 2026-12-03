@@ -1,6 +1,13 @@
 import { inspectProject, loadProjectConfig } from "@aegis/core";
 import { rulesInUse } from "../util/rules-source.js";
-import { decideStop, parseStopHookInput, readAttempts, writeAttempts } from "@aegis/integrations";
+import {
+  decidePreTool,
+  decideStop,
+  parsePreToolInput,
+  parseStopHookInput,
+  readAttempts,
+  writeAttempts,
+} from "@aegis/integrations";
 import type { Runtime } from "../runtime.js";
 import { resolveRoot } from "../util/resolve-root.js";
 
@@ -57,4 +64,25 @@ export async function hookClaudeStopCommand(rt: Runtime): Promise<number> {
   if (notice) rt.out(JSON.stringify({ systemMessage: notice }) + "\n");
   if (exitCode === 2 && decision.stderr) rt.err(decision.stderr + "\n");
   return exitCode;
+}
+
+/**
+ * Claude Code PreToolUse guard. Claude Code runs this before a tool call and sends a JSON
+ * description on standard input.
+ *
+ *   0  let the tool call run
+ *   2  block the tool call; the message on stderr is shown to Claude
+ *   1  the hook itself failed; the tool call is NOT blocked
+ * The guard is a best-effort deny list, not a sandbox. Input it cannot read never blocks anything.
+ */
+export async function hookClaudePreToolCommand(rt: Runtime): Promise<number> {
+  const raw = rt.readStdin ? await rt.readStdin() : "";
+  const input = parsePreToolInput(raw);
+  if (!input) {
+    rt.err("aegis hook: could not read the hook input, so the guard did not run.\n");
+    return 1;
+  }
+  const decision = decidePreTool(input);
+  if (decision.exitCode === 2 && decision.stderr) rt.err(decision.stderr + "\n");
+  return decision.exitCode;
 }
