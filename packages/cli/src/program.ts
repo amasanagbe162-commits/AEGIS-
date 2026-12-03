@@ -108,6 +108,10 @@ export async function run(argv: readonly string[], rt: Runtime): Promise<number>
       "--hooks",
       "also register the Claude Code hooks: PreToolUse guard and Stop check (only if .claude/settings.json is absent)",
     )
+    .option(
+      "--skills",
+      "also write the on-demand AEGIS workflow skill for Claude Code and Codex (.claude/skills, .agents/skills)",
+    )
     .addOption(cliCommandOption())
     .action(
       async (
@@ -119,6 +123,7 @@ export async function run(argv: readonly string[], rt: Runtime): Promise<number>
           yes?: boolean;
           mergeExisting?: boolean;
           hooks?: boolean;
+          skills?: boolean;
           cliCommand?: string;
         },
       ) =>
@@ -130,6 +135,7 @@ export async function run(argv: readonly string[], rt: Runtime): Promise<number>
             ...(o.yes ? { yes: true } : {}),
             ...(o.mergeExisting ? { mergeExisting: true } : {}),
             ...(o.hooks ? { hooks: true } : {}),
+            ...(o.skills ? { skills: true } : {}),
             ...(o.cliCommand ? { cliCommand: o.cliCommand } : {}),
           }),
         ),
