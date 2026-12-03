@@ -5,10 +5,22 @@ import {
 } from "./content.js";
 import type { AgentAdapter, AgentId, FileSpec, InstructionInput } from "./types.js";
 
-/** Settings file that registers the AEGIS Stop hook for Claude Code. */
+/** Settings file that registers the AEGIS hooks (PreToolUse guard and Stop check) for Claude Code. */
 export function claudeHookSettings(input: InstructionInput): string {
   const settings = {
     hooks: {
+      PreToolUse: [
+        {
+          matcher: "Bash|Read|Edit|Write|MultiEdit|NotebookEdit",
+          hooks: [
+            {
+              type: "command",
+              command: `${input.cliCommand} hook claude-pretool`,
+              timeout: 30,
+            },
+          ],
+        },
+      ],
       Stop: [
         {
           hooks: [
@@ -29,12 +41,12 @@ const claudeCode: AgentAdapter = {
   id: "claude-code",
   label: "Claude Code",
   mechanism:
-    "A project rules file (.claude/rules/aegis.md, loaded at session start) and an optional Stop hook that runs `aegis check` before Claude finishes.",
+    "A project rules file (.claude/rules/aegis.md, loaded at session start) and optional hooks: a PreToolUse guard that blocks a short list of dangerous commands and edits, and a Stop hook that runs `aegis check` before Claude finishes.",
   enforcement: "hook",
   limitations: [
     "The rules file is advisory context. Claude can still ignore it.",
-    "The Stop hook is the only enforcement: it can send Claude back to fix blocking findings, up to your attempt limit. It does not stop Claude from running commands or editing files.",
-    "The hook is off unless you pass --hooks. It runs your scanners at the end of every Claude turn, so it adds time. Incomplete checks (missing tools) never block it.",
+    "Two hooks enforce. The Stop hook can send Claude back to fix blocking findings, up to your attempt limit. The PreToolUse guard blocks a short list of dangerous actions (broad rm -rf, force-push, git reset --hard, --no-verify, publishing, destructive SQL, secret files, lockfile edits). The guard is a best-effort deny list, not a sandbox: the same effect can often be reached through other commands.",
+    "The hooks are off unless you pass --hooks. The Stop hook runs your scanners at the end of every Claude turn, so it adds time. Incomplete checks (missing tools) never block it. If the guard cannot read its input it lets the call through.",
     "Hook behavior depends on your Claude Code version. The settings format follows Anthropic's documentation but has not been tested inside a live Claude Code session by the AEGIS tests.",
   ],
   files(input, options) {
@@ -52,7 +64,8 @@ const claudeCode: AgentAdapter = {
         path: ".claude/settings.json",
         mode: "create-only",
         body: claudeHookSettings(input),
-        purpose: "registers the AEGIS Stop hook (created only if the file does not exist)",
+        purpose:
+          "registers the AEGIS PreToolUse guard and Stop hook (created only if the file does not exist)",
       });
     }
     return specs;

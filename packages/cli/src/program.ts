@@ -20,7 +20,7 @@ import {
   agentsVerifyCommand,
   validateCliCommand,
 } from "./commands/agents.js";
-import { hookClaudeStopCommand } from "./commands/hook.js";
+import { hookClaudePreToolCommand, hookClaudeStopCommand } from "./commands/hook.js";
 import {
   rulesBundleCommand,
   rulesCheckBundleCommand,
@@ -106,7 +106,7 @@ export async function run(argv: readonly string[], rt: Runtime): Promise<number>
     )
     .option(
       "--hooks",
-      "also register the Claude Code Stop hook (only if .claude/settings.json is absent)",
+      "also register the Claude Code hooks: PreToolUse guard and Stop check (only if .claude/settings.json is absent)",
     )
     .addOption(cliCommandOption())
     .action(
@@ -313,7 +313,7 @@ export async function run(argv: readonly string[], rt: Runtime): Promise<number>
     )
     .option(
       "--hooks",
-      "also register the Claude Code Stop hook (only if .claude/settings.json is absent)",
+      "also register the Claude Code hooks: PreToolUse guard and Stop check (only if .claude/settings.json is absent)",
     )
     .addOption(cliCommandOption())
     .action(
@@ -464,7 +464,7 @@ export async function run(argv: readonly string[], rt: Runtime): Promise<number>
     .description("approve or reject a record (approving needs a person at a terminal)")
     .option("--approve", "approve a verified record")
     .option("--reject", "reject a record")
-    .requiredOption("--reviewer <name>", "who is reviewing")
+    .requiredOption("--reviewer <n>", "who is reviewing")
     .requiredOption("--reason <text>", "why")
     .action(
       async (
@@ -489,14 +489,21 @@ export async function run(argv: readonly string[], rt: Runtime): Promise<number>
       set(await learnSupersedeCommand(rt, id, p, o)),
     );
 
-  program
+  const hook = program
     .command("hook")
-    .description("entry points that AI agents call (not for manual use)")
+    .description("entry points that AI agents call (not for manual use)");
+  hook
     .command("claude-stop")
     .description(
       "Claude Code Stop hook: run the checks and send Claude back to fix blocking findings (limited by selfCorrection.maxAttempts)",
     )
     .action(async () => set(await hookClaudeStopCommand(rt)));
+  hook
+    .command("claude-pretool")
+    .description(
+      "Claude Code PreToolUse guard: block a short list of dangerous commands and edits before they run",
+    )
+    .action(async () => set(await hookClaudePreToolCommand(rt)));
 
   program
     .command("doctor [path]")
