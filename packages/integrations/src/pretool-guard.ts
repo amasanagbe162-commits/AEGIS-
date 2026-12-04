@@ -245,9 +245,7 @@ const LOCKFILES = new Set([
 function isSecretFile(base: string): boolean {
   if (base === ".env" || (base.startsWith(".env.") && !EXAMPLE_ENV.test(base))) return true;
   if (/\.(?:pem|key|p12|pfx)$/.test(base)) return true;
-  return (
-    (base.startsWith("id_rsa") || base.startsWith("id_ed25519")) && !base.endsWith(".pub")
-  );
+  return (base.startsWith("id_rsa") || base.startsWith("id_ed25519")) && !base.endsWith(".pub");
 }
 
 function findFileHit(toolName: string, filePath: string): Hit | undefined {

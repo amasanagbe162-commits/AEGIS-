@@ -1,5 +1,4 @@
-﻿
-# AEGIS — AI Engineering Guard & Inspection System
+﻿# AEGIS — AI Engineering Guard & Inspection System
 
 ![status: pre-release](https://img.shields.io/badge/status-pre--release-orange)
 ![license: MIT](https://img.shields.io/badge/license-MIT-blue)
@@ -16,19 +15,19 @@ New here? Start with the [user guide](docs/USER-GUIDE.md).
 
 The CLI (`init`, `scan`, `check`, `rules`, `agents`, `learn`, `hook`, `doctor`) runs real scanners (Gitleaks, Semgrep, npm audit, OSV-Scanner, and your project's own tsc and ESLint when allowed). A scan is only `clean` when every planned check actually ran.
 
-| Area | Status |
-|---|---|
-| Monorepo, lint, typecheck, tests | Implemented |
-| CI workflow | Implemented |
-| `.aegis` format and parser | Implemented and tested |
-| Protection rule library | 6 approved rules, approved on an AI-assisted review; a human has not yet confirmed them. Each rule's examples are executed in tests. Five more drafts wait for review in `packages/rules/proposed` and are not bundled or sent to agents until approved |
-| Core engine and project detection | Implemented and tested |
-| CLI (`aegis init`, `scan`, `check`, `rules`, `doctor`) | Implemented and tested |
-| Scanner integrations | Implemented; verified against real Gitleaks, Semgrep, ESLint, tsc, npm audit and OSV-Scanner (OSV from a local advisory database; live service unreachable). See [accuracy](docs/scanner-accuracy.md) |
-| Agent integrations (Claude Code, Copilot, Codex, ChatGPT) | Implemented. Checked with the real Claude Code, Codex and Copilot CLIs (no login, so no live model session); ChatGPT is paste-in and untestable. See [docs/integrations.md](docs/integrations.md) |
-| Claude Code PreToolUse guard and opt-in workflow skills (`--hooks`, `--skills`) | Added after the checks above and covered by new unit tests; not yet run against a live Claude Code or Codex session |
-| Learning records (`aegis learn`) | Implemented and tested; see [docs/learning.md](docs/learning.md) |
-| Optional signed rule updates (`aegis rules update`) | Implemented and tested; no official signing key exists yet. See [docs/updates.md](docs/updates.md) |
+| Area                                                                            | Status                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo, lint, typecheck, tests                                                | Implemented                                                                                                                                                                                                                                             |
+| CI workflow                                                                     | Implemented                                                                                                                                                                                                                                             |
+| `.aegis` format and parser                                                      | Implemented and tested                                                                                                                                                                                                                                  |
+| Protection rule library                                                         | 6 approved rules, approved on an AI-assisted review; a human has not yet confirmed them. Each rule's examples are executed in tests. Five more drafts wait for review in `packages/rules/proposed` and are not bundled or sent to agents until approved |
+| Core engine and project detection                                               | Implemented and tested                                                                                                                                                                                                                                  |
+| CLI (`aegis init`, `scan`, `check`, `rules`, `doctor`)                          | Implemented and tested                                                                                                                                                                                                                                  |
+| Scanner integrations                                                            | Implemented; verified against real Gitleaks, Semgrep, ESLint, tsc, npm audit and OSV-Scanner (OSV from a local advisory database; live service unreachable). See [accuracy](docs/scanner-accuracy.md)                                                   |
+| Agent integrations (Claude Code, Copilot, Codex, ChatGPT)                       | Implemented. Checked with the real Claude Code, Codex and Copilot CLIs (no login, so no live model session); ChatGPT is paste-in and untestable. See [docs/integrations.md](docs/integrations.md)                                                       |
+| Claude Code PreToolUse guard and opt-in workflow skills (`--hooks`, `--skills`) | Added after the checks above and covered by new unit tests; not yet run against a live Claude Code or Codex session                                                                                                                                     |
+| Learning records (`aegis learn`)                                                | Implemented and tested; see [docs/learning.md](docs/learning.md)                                                                                                                                                                                        |
+| Optional signed rule updates (`aegis rules update`)                             | Implemented and tested; no official signing key exists yet. See [docs/updates.md](docs/updates.md)                                                                                                                                                      |
 
 See [docs/roadmap.md](docs/roadmap.md) for the phase plan and [docs/acceptance.md](docs/acceptance.md) for the release checklist.
 
