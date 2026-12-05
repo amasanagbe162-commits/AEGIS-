@@ -63,6 +63,8 @@ verification:
   - "Run this query in the SQL editor and expect no rows: select tablename from pg_tables where schemaname = 'public' and not rowsecurity;"
   - Run database tests that act as two different users and assert allow and deny for select, insert, update and delete, for both anon and authenticated.
   - Search client code and environment files for service role or secret keys.
+tests:
+  - tests/rules/proposed-rules.test.ts checks the SQL text only. The examples are not run against a database, so the policies themselves are untested here.
 references:
   - https://supabase.com/docs/guides/database/postgres/row-level-security
 version: 0.1.0

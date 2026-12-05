@@ -11,25 +11,23 @@ appliesWhen: Code reads, writes, deletes or serves a file whose name or path is 
 badExample:
   language: javascript
   code: |
-    import { readFile } from "node:fs/promises";
-    import path from "node:path";
-
+    // readFile comes from node:fs/promises and path from node:path.
     const UPLOAD_DIR = "/srv/app/uploads";
 
-    // UNSAFE: a name such as ../../etc/passwd, or an absolute path, escapes the folder.
-    export function readUpload(name) {
+    // UNSAFE: a name such as ../../etc/passwd climbs out of the upload folder.
+    function readUpload(name) {
       return readFile(path.join(UPLOAD_DIR, name), "utf8");
     }
+
+    return readUpload(untrustedName);
 goodExample:
   language: javascript
   code: |
-    import { readFile } from "node:fs/promises";
-    import path from "node:path";
-
+    // readFile comes from node:fs/promises and path from node:path.
     const UPLOAD_DIR = path.resolve("/srv/app/uploads");
 
     // The resolved path must stay inside the upload folder.
-    export function readUpload(name) {
+    function readUpload(name) {
       const target = path.resolve(UPLOAD_DIR, name);
       const relative = path.relative(UPLOAD_DIR, target);
       if (relative === "" || relative === ".." || relative.startsWith(".." + path.sep)) {
@@ -38,6 +36,8 @@ goodExample:
       if (path.isAbsolute(relative)) throw new Error("invalid file name");
       return readFile(target, "utf8");
     }
+
+    return readUpload(untrustedName);
   note: Decode the input once, before this check. Where possible accept only known names or ids instead of free-form paths.
 reasoning: Resolving the path first turns every dot-dot sequence and absolute path into its real location, so the comparison with the base folder is made on what the file system would actually open.
 assumptions:
@@ -53,6 +53,8 @@ prevention:
 verification:
   - Test with ../ sequences, an absolute path, and percent-encoded variants, and confirm every one is rejected.
   - Search the change for fs calls and path.join calls that include request data.
+tests:
+  - tests/rules/proposed-rules.test.ts runs both examples with an in-memory readFile and the POSIX path module. The bad example opens a path outside the upload folder for a ../ name. The good example rejects ../ names, absolute names, a sibling folder that shares the prefix, and an empty name, and still reads ordinary file names.
 references:
   - https://owasp.org/www-community/attacks/Path_Traversal
 version: 0.1.0

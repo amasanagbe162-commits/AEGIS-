@@ -47,6 +47,9 @@ verification:
   - Run the linter with no-empty enabled.
 references:
   - https://eslint.org/docs/latest/rules/no-empty
+tests:
+  - tests/rules/proposed-rules.test.ts runs both handlers with a failing sendWelcomeEmail. The bad handler answers 200 and logs nothing. The good handler answers 502 and logs the failure.
+  - The ESLint no-empty rule is not run by these tests. Its behavior is taken from the ESLint documentation.
 scanner:
   tool: eslint
   ruleRef: no-empty

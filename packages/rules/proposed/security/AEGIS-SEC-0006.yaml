@@ -11,22 +11,26 @@ appliesWhen: Code starts another program or a shell with child_process (exec, ex
 badExample:
   language: javascript
   code: |
-    import { exec } from "node:child_process";
+    // exec comes from node:child_process.
 
     // UNSAFE: the name becomes part of a shell command line.
-    export function archive(name, done) {
+    function archive(name, done) {
       exec(`tar -czf backup.tgz ${name}`, done);
     }
+
+    archive(untrustedName, () => {});
   note: A name such as notes.txt; rm -rf ~ would run the second command as well.
 goodExample:
   language: javascript
   code: |
-    import { execFile } from "node:child_process";
+    // execFile comes from node:child_process.
 
     // The program and each argument are separate, and no shell is started.
-    export function archive(name, done) {
+    function archive(name, done) {
       execFile("tar", ["-czf", "backup.tgz", "--", name], done);
     }
+
+    archive(untrustedName, () => {});
   note: The double dash stops the name from being read as an option. Also validate the name against an allowlist.
 reasoning: Without a shell there is no command parser to trick. An argument list keeps data separate from the command, and the double dash keeps a value from being treated as an option.
 assumptions:
@@ -42,6 +46,8 @@ prevention:
 verification:
   - Search the change for exec and execSync calls, and for spawn calls that enable the shell option.
   - Test with a value that contains a semicolon, a space and a leading dash and confirm it is treated as plain data.
+tests:
+  - tests/rules/proposed-rules.test.ts runs both examples with in-memory fakes for exec and execFile (no process is started). With a name that carries a second command, the bad example hands the shell one string that contains it. The good example passes it as a single argument after a double dash and never calls exec.
 references:
   - https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html
 version: 0.1.0

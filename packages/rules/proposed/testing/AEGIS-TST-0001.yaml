@@ -20,12 +20,16 @@ goodExample:
   language: javascript
   code: |
     // The code is fixed so the unchanged test passes.
-    export function createUser(name) {
+    function createUser(name) {
       if (name.trim() === "") {
         throw new Error("username is required");
       }
       return { name };
     }
+
+    it("rejects an empty username", () => {
+      expect(() => createUser("")).toThrow();
+    });
   note: If the test itself is wrong, change it in a separate and explained step and tell the user, rather than silently editing it to match the code.
 reasoning: A test is the written record of what the code must do. Making the record agree with broken code removes the only evidence that the code is broken.
 assumptions:
@@ -40,5 +44,7 @@ prevention:
 verification:
   - Review the diff for removed or skipped tests, loosened assertions and new lint or type-check suppressions.
   - Run the full test suite without filters and confirm the number of tests did not drop unexpectedly.
+tests:
+  - tests/rules/proposed-rules.test.ts runs both examples against a small in-memory test runner. The skipped test never runs, so the missing validation goes unnoticed. The unchanged test passes only after the code is fixed.
 version: 0.1.0
 status: proposed
