@@ -48,6 +48,8 @@ const AGENT_LABELS: Record<Agent, string> = {
   "github-copilot": "GitHub Copilot",
   codex: "OpenAI Codex (AGENTS.md)",
   chatgpt: "ChatGPT (chat window)",
+  cursor: "Cursor",
+  "gemini-cli": "Gemini CLI (GEMINI.md)",
 };
 
 interface PlannedFile {
@@ -167,22 +169,22 @@ export async function initCommand(
       "GitHub Copilot",
       "OpenAI Codex (AGENTS.md)",
       "ChatGPT (chat window)",
+      "Cursor",
+      "Gemini CLI (GEMINI.md)",
       "All of them",
       "None or not sure yet",
     ];
-    const i = await rt.prompter.select("Which AI coding agent do you use?", choices, 5);
-    agents =
-      i === 0
-        ? ["claude-code"]
-        : i === 1
-          ? ["github-copilot"]
-          : i === 2
-            ? ["codex"]
-            : i === 3
-              ? ["chatgpt"]
-              : i === 4
-                ? [...AGENTS]
-                : [];
+    const i = await rt.prompter.select("Which AI coding agent do you use?", choices, 7);
+    const single: Agent[] = [
+      "claude-code",
+      "github-copilot",
+      "codex",
+      "chatgpt",
+      "cursor",
+      "gemini-cli",
+    ];
+    const chosen = single[i];
+    agents = i === single.length ? [...AGENTS] : chosen ? [chosen] : [];
   } else {
     agents = [];
   }

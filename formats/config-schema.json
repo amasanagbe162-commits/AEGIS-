@@ -31,7 +31,9 @@
           "claude-code",
           "github-copilot",
           "codex",
-          "chatgpt"
+          "chatgpt",
+          "cursor",
+          "gemini-cli"
         ]
       }
     },

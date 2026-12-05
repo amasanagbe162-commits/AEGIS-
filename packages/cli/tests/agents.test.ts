@@ -19,7 +19,14 @@ describe("aegis agents list", () => {
   it("lists every agent with its enforcement level and limits", async () => {
     const c = makeRuntime(process.cwd());
     expect(await aegis(["agents", "list"], c)).toBe(0);
-    for (const id of ["claude-code", "github-copilot", "codex", "chatgpt"]) {
+    for (const id of [
+      "claude-code",
+      "github-copilot",
+      "codex",
+      "chatgpt",
+      "cursor",
+      "gemini-cli",
+    ]) {
       expect(c.stdout()).toContain(id);
     }
     expect(c.stdout()).toContain("[hook]");
@@ -27,7 +34,7 @@ describe("aegis agents list", () => {
     expect(c.stdout()).toContain("advisory");
     const j = makeRuntime(process.cwd());
     await aegis(["agents", "list", "--json"], j);
-    expect(JSON.parse(j.stdout())).toHaveLength(4);
+    expect(JSON.parse(j.stdout())).toHaveLength(6);
   });
 });
 

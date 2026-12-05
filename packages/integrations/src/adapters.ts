@@ -127,6 +127,58 @@ const codex: AgentAdapter = {
   },
 };
 
+const cursor: AgentAdapter = {
+  id: "cursor",
+  label: "Cursor",
+  mechanism:
+    "A project rule file (.cursor/rules/aegis.mdc with alwaysApply: true). Your other Cursor rules are not touched.",
+  enforcement: "advisory",
+  limitations: [
+    "Rules are advisory. Cursor's agent can ignore them and nothing blocks it.",
+    "An always-applied rule is added to every request, so AEGIS writes the compact rules text. Run `aegis rules list` for the full rule text.",
+    "The .mdc rule format follows Cursor's documentation but has not been tested in a live Cursor session by the AEGIS tests.",
+    "AEGIS configures no Cursor hooks. Use `aegis check` in CI as the enforcement layer.",
+  ],
+  files(input) {
+    return [
+      {
+        path: ".cursor/rules/aegis.mdc",
+        mode: "owned",
+        frontMatter:
+          "---\ndescription: AEGIS protection rules for AI-written code\nalwaysApply: true\n---\n",
+        body: buildCompactInstructions(input),
+        purpose:
+          "AEGIS rules for Cursor, applied to every request (your other rules are not touched)",
+      },
+    ];
+  },
+};
+
+const geminiCli: AgentAdapter = {
+  id: "gemini-cli",
+  label: "Gemini CLI (GEMINI.md)",
+  mechanism:
+    "A marked AEGIS block in GEMINI.md at the project root. Gemini CLI loads GEMINI.md files and sends them with every prompt.",
+  enforcement: "advisory",
+  limitations: [
+    "Instructions are advisory. Gemini can ignore them and nothing blocks it.",
+    "The whole context file is sent with every prompt, so AEGIS writes a compact block. Run `aegis rules list` for the full rule text.",
+    "If GEMINI.md already exists, AEGIS leaves it alone unless you pass --merge-existing.",
+    "Gemini CLI reads GEMINI.md by default. If your settings.json sets context.fileName to other names, include GEMINI.md in that list.",
+    "AEGIS configures no Gemini CLI hooks. Use `aegis check` in CI as the enforcement layer.",
+  ],
+  files(input) {
+    return [
+      {
+        path: "GEMINI.md",
+        mode: "block",
+        body: buildCompactInstructions(input),
+        purpose: "AEGIS block in GEMINI.md (text you wrote outside the block is never changed)",
+      },
+    ];
+  },
+};
+
 const chatgpt: AgentAdapter = {
   id: "chatgpt",
   label: "ChatGPT (chat window)",
@@ -170,6 +222,8 @@ export const ADAPTERS: Readonly<Record<AgentId, AgentAdapter>> = {
   "github-copilot": githubCopilot,
   codex,
   chatgpt,
+  cursor,
+  "gemini-cli": geminiCli,
 };
 
 export function getAdapter(id: AgentId): AgentAdapter {
