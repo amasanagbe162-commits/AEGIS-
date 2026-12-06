@@ -4,12 +4,14 @@ import { createDetectionContext, indexProject, type IndexOptions } from "./index
 import { nodeDetector } from "./detectors/node.js";
 import { pythonDetector } from "./detectors/python.js";
 import { manifestDetector, sqlDetector } from "./detectors/other.js";
+import { ecosystemDetector } from "./detectors/ecosystems.js";
 import type { DetectedItem, PartialProfile, ProjectDetector, ProjectProfile } from "./types.js";
 
 export const DEFAULT_DETECTORS: readonly ProjectDetector[] = [
   nodeDetector,
   pythonDetector,
   manifestDetector,
+  ecosystemDetector,
   sqlDetector,
 ];
 
