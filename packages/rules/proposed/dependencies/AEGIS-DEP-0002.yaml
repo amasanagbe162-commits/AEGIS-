@@ -1,0 +1,50 @@
+id: AEGIS-DEP-0002
+title: Do not use a package name you have not verified
+category: dependencies
+severity: high
+confidence: medium
+languages: [javascript, typescript]
+frameworks: [node.js]
+description: AI tools sometimes suggest package names that do not exist. Anyone can publish a package under such a name, so installing a guessed name can run an attacker's code. Confirm that a package is already a dependency, or look it up on the official registry page and review it, before it is added.
+risk: A guessed or misspelled package name either fails to install or, worse, installs a package that someone published to catch that name, which then runs its code on developer machines and in builds.
+appliesWhen: An install command or an import or require statement names a package that is not already in the project's dependencies, particularly a name that was suggested by an AI tool or typed from memory.
+badExample:
+  language: javascript
+  code: |
+    // UNSAFE: the package name was guessed and never checked.
+    const clone = require("lodash-deep-clone");
+    return clone(settings);
+  note: The name sounds plausible but is not what the project uses. If someone has published a package under it, installing it would run their code.
+goodExample:
+  language: javascript
+  code: |
+    // The package is already a declared dependency. A new one is added only after a review.
+    const declared = Object.keys(packageJson.dependencies);
+    if (!declared.includes("lodash")) {
+      throw new Error("lodash is not a declared dependency, so review it before adding it");
+    }
+    const _ = require("lodash");
+    return _.cloneDeep(settings);
+  note: Reviewing a new package means reading its registry page, checking the exact spelling, its repository, age, maintainers and download history, and then adding it deliberately.
+reasoning: The name of a package is the only thing an install command trusts. Checking the name against what the project already declares, and reviewing anything new by hand, puts a person between a guess and the code that gets executed.
+assumptions:
+  - The project keeps its dependencies in package.json and a lockfile that people review.
+limitations:
+  - A package that exists and looks popular can still be malicious or abandoned, so review is needed, not only existence.
+  - A function or option name can also be invented. Check the installed version's types or documentation before using an API you have not seen.
+  - AEGIS has no scanner for this rule yet. The dependency audit and vulnerability scans help only after a package is installed.
+prevention:
+  - Prefer packages and functions that the project already uses.
+  - Before adding a package, open its registry page and confirm the exact name, publisher and repository.
+  - Check for a typo, a similar-looking name, or a very new package with few downloads.
+  - Review every change to package.json and the lockfile in the diff.
+verification:
+  - Run npm view with the name and read the result before installing.
+  - Review the package.json and lockfile diff for names that are new or only slightly different from a known package.
+  - Run the dependency audit and vulnerability scan after any new package is installed.
+tests:
+  - tests/rules/proposed-rules.test.ts runs both examples with a fake require that knows only lodash. The bad example fails because the guessed name is not found. The good example works when lodash is a declared dependency and refuses when it is not.
+references:
+  - https://arxiv.org/abs/2406.10279
+version: 0.1.0
+status: proposed

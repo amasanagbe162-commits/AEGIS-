@@ -43,7 +43,7 @@ async function errorOf(code: string, globals: Record<string, unknown>): Promise<
 describe("proposed rules", () => {
   it("parse against the rule schema without diagnostics", () => {
     expect(proposedLoad.diagnostics).toEqual([]);
-    expect(proposed.size).toBeGreaterThanOrEqual(5);
+    expect(proposed.size).toBeGreaterThanOrEqual(8);
   });
 
   it("are all still proposed, have no approval record, and are not bundled", () => {
@@ -260,5 +260,99 @@ describe("AEGIS-SEC-0007: path traversal", () => {
       expect(error, name).toBe("no error");
       expect(reads, name).toEqual([expected]);
     }
+  });
+});
+
+describe("AEGIS-SEC-0008: Supabase secret key in the browser", () => {
+  const serverEnv = {
+    NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_fake",
+    NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY: "sb_secret_fake_one",
+    SUPABASE_URL: "https://example.supabase.co",
+    SUPABASE_SECRET_KEY: "sb_secret_fake_two",
+  };
+  // Next.js copies only NEXT_PUBLIC_ variables into the browser bundle.
+  const browserEnv = Object.fromEntries(
+    Object.entries(serverEnv).filter(([name]) => name.startsWith("NEXT_PUBLIC_")),
+  );
+
+  async function exercise(code: string, env: Record<string, string>) {
+    const keys: unknown[] = [];
+    await run(code, {
+      createClient: (_url: unknown, key: unknown) => {
+        keys.push(key);
+        return {};
+      },
+      process: { env },
+    });
+    return keys;
+  }
+
+  it("the unsafe example puts the secret key in the browser bundle", async () => {
+    const keys = await exercise(rule("AEGIS-SEC-0008").badExample.code, browserEnv);
+    expect(keys).toEqual(["sb_secret_fake_one"]);
+  });
+
+  it("the corrected example gives the browser only the publishable key", async () => {
+    const keys = await exercise(rule("AEGIS-SEC-0008").goodExample.code, browserEnv);
+    expect(keys.map(String).filter((k) => k.startsWith("sb_secret"))).toEqual([]);
+    expect(keys).toContain("sb_publishable_fake");
+  });
+
+  it("the corrected example's admin client gets the secret key only on the server", async () => {
+    const keys = await exercise(rule("AEGIS-SEC-0008").goodExample.code, serverEnv);
+    expect(keys).toEqual(["sb_publishable_fake", "sb_secret_fake_two"]);
+  });
+});
+
+describe("AEGIS-COD-0003: money as floating point", () => {
+  it("the unsafe example returns a drifting total", async () => {
+    const total = (await run(rule("AEGIS-COD-0003").badExample.code, {})) as number;
+    expect(total).toBe(0.30000000000000004);
+    expect(total === 0.3).toBe(false);
+  });
+
+  it("the corrected example adds whole cents exactly", async () => {
+    const result = (await run(rule("AEGIS-COD-0003").goodExample.code, {})) as {
+      totalCents: number;
+      display: string;
+    };
+    expect(result.totalCents).toBe(30);
+    expect(Number.isInteger(result.totalCents)).toBe(true);
+    expect(result.display).toBe("0.30");
+  });
+});
+
+describe("AEGIS-DEP-0002: unverified package names", () => {
+  const fakeRequire = (name: string) => {
+    if (name === "lodash") return { cloneDeep: (value: unknown) => structuredClone(value) };
+    throw new Error(`Cannot find module '${name}'`);
+  };
+  const settings = { theme: "dark" };
+
+  it("the unsafe example uses a guessed name that does not exist", async () => {
+    const error = await errorOf(rule("AEGIS-DEP-0002").badExample.code, {
+      require: fakeRequire,
+      settings,
+    });
+    expect(error).toBe("Cannot find module 'lodash-deep-clone'");
+  });
+
+  it("the corrected example works when the package is a declared dependency", async () => {
+    const copy = await run(rule("AEGIS-DEP-0002").goodExample.code, {
+      require: fakeRequire,
+      packageJson: { dependencies: { lodash: "^4.17.21" } },
+      settings,
+    });
+    expect(copy).toEqual({ theme: "dark" });
+  });
+
+  it("the corrected example refuses a package that is not declared", async () => {
+    const error = await errorOf(rule("AEGIS-DEP-0002").goodExample.code, {
+      require: fakeRequire,
+      packageJson: { dependencies: {} },
+      settings,
+    });
+    expect(error).toContain("is not a declared dependency");
   });
 });

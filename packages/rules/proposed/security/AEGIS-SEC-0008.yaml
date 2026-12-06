@@ -1,0 +1,59 @@
+id: AEGIS-SEC-0008
+title: Never expose a Supabase secret key to the browser
+category: security
+severity: critical
+confidence: high
+languages: [javascript, typescript]
+frameworks: [next.js, supabase]
+description: A Supabase secret or service role key bypasses every Row Level Security policy, so it must exist only in server code. In Next.js any variable whose name starts with NEXT_PUBLIC_ is copied into the browser bundle at build time, so a secret key must never carry that prefix or be read by client code.
+risk: Anyone who opens the site can read the key from the JavaScript bundle and then read, change or delete every row in the project, because the key skips all Row Level Security.
+appliesWhen: Code creates a Supabase client, reads environment variables for Supabase, or adds or renames a variable in an env file for a Next.js project, especially one whose name starts with NEXT_PUBLIC_ and contains SECRET or SERVICE_ROLE.
+badExample:
+  language: javascript
+  code: |
+    // UNSAFE: NEXT_PUBLIC_ variables are inlined into the browser bundle at build time.
+    // The env file holds NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY, so every visitor can read it.
+    const supabase = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY,
+    );
+    return supabase;
+  note: Renaming the variable back without the prefix is not enough once the key has shipped. Rotate the key.
+goodExample:
+  language: javascript
+  code: |
+    // Browser code uses only the URL and the publishable key, which Row Level Security guards.
+    const browserClient = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    );
+
+    // Server-only code (a route handler or server action) reads the secret key.
+    // The name has no NEXT_PUBLIC_ prefix, so it is never put in the bundle.
+    const adminClient = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
+    return { browserClient, adminClient };
+  note: Check the user's permission before using the admin client, because it ignores Row Level Security.
+reasoning: A key that is not in the bundle cannot be read from it. Next.js only copies variables with the public prefix into browser code, so keeping the secret key under a name without the prefix, and reading it only in server code, keeps it out of what visitors download.
+assumptions:
+  - The project uses Next.js, where the NEXT_PUBLIC_ prefix controls what reaches the browser.
+  - The server-only code really runs on the server (route handlers, server actions, server components).
+limitations:
+  - Other frameworks use other prefixes, for example VITE_ or EXPO_PUBLIC_, and the same idea applies to them.
+  - A server component or server action that passes the secret key or an admin result to client code can still leak it.
+  - AEGIS has no scanner for this rule yet. Gitleaks can find some key shapes in the repository, and a search of the built bundle is a useful extra check.
+prevention:
+  - Never give a secret or service role key a name that starts with NEXT_PUBLIC_ (or another public prefix).
+  - Create the admin client only in server files, and never import that file from client components.
+  - Check who the signed-in user is and what they may do before any admin query.
+  - If a secret key has been exposed, rotate it in the Supabase dashboard straight away.
+verification:
+  - Search env files and the code for NEXT_PUBLIC_ names that contain SECRET or SERVICE_ROLE and expect none.
+  - Search the production build output for the key prefix or the string service_role and expect no match.
+  - Confirm that no client component imports a module that reads the secret key.
+tests:
+  - tests/rules/proposed-rules.test.ts runs both examples with a fake createClient and an environment limited to the variables a browser bundle would contain. The bad example hands the secret key to the client. The good example never does, and the admin client gets the key only in the server environment.
+references:
+  - https://supabase.com/docs/guides/api/api-keys
+  - https://nextjs.org/docs/app/guides/environment-variables
+version: 0.1.0
+status: proposed

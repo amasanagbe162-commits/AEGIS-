@@ -1,0 +1,48 @@
+id: AEGIS-COD-0003
+title: Do not store or add money as floating-point numbers
+category: coding-errors
+severity: medium
+confidence: high
+languages: [javascript, typescript]
+frameworks: []
+description: JavaScript numbers are binary floating point, so decimal amounts such as 0.10 and 0.20 cannot be stored exactly and sums drift. Keep money as whole minor units (for example cents) in integers, and format it only when it is shown.
+risk: Totals are off by tiny amounts, equality checks on prices and balances fail, and rounding errors accumulate across many operations until reports, invoices or payouts no longer match.
+appliesWhen: Code adds, subtracts, multiplies or compares prices, balances, fees, taxes or other currency amounts.
+badExample:
+  language: javascript
+  code: |
+    // UNSAFE: prices are floating-point dollars, so the sum drifts.
+    const items = [{ price: 0.1 }, { price: 0.2 }];
+    const total = items.reduce((sum, item) => sum + item.price, 0);
+    return total;
+  note: A check such as total === 0.3 is false, and the error grows with more items.
+goodExample:
+  language: javascript
+  code: |
+    // Prices are whole cents, so integer addition is exact.
+    const items = [{ priceCents: 10 }, { priceCents: 20 }];
+    const totalCents = items.reduce((sum, item) => sum + item.priceCents, 0);
+    return { totalCents, display: (totalCents / 100).toFixed(2) };
+  note: Round only once, at the end, and decide the rounding rule on purpose (for example when splitting a bill or applying a percentage).
+reasoning: Integers up to a very large size are exact in a JavaScript number, so whole cents add and subtract without error. Division and percentages are the only steps that need a rounding decision, and that decision can then be made once and written down.
+assumptions:
+  - The currency has a fixed minor unit, such as cents. Currencies with other minor units need that unit instead.
+  - Totals stay below Number.MAX_SAFE_INTEGER in minor units.
+limitations:
+  - Percentages, tax and currency conversion still need an explicit rounding rule.
+  - Very large amounts need BigInt or a decimal library.
+  - AEGIS has no scanner for this rule yet. Checking relies on review.
+prevention:
+  - Store and pass amounts as integer minor units, with the currency next to them.
+  - Convert to a display string only at the edge, with toFixed or Intl.NumberFormat.
+  - Never compare money amounts with floating-point equality.
+  - Use a database column type that is exact (integer or numeric), not a float type.
+verification:
+  - Test sums such as 0.10 plus 0.20 and many small items, and assert the exact integer total.
+  - Search the change for price, amount and balance values that are stored or added as decimals.
+tests:
+  - tests/rules/proposed-rules.test.ts runs both examples. The bad example returns 0.30000000000000004, which is not equal to 0.3. The good example returns exactly 30 cents and the display text 0.30.
+references:
+  - https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON
+version: 0.1.0
+status: proposed
